@@ -1,0 +1,223 @@
+---
+import DashboardLayout from '../../../layouts/DashboardLayout.astro';
+const API_URL = "http://localhost:3000/api";
+const SERVER_URL = "http://localhost:3000";
+
+let products = [];
+let error = null;
+
+try {
+    const response = await fetch(`${API_URL}/products`);
+    if (!response.ok) throw new Error("Gagal mengambil data");
+    const data = await response.json();
+    products = data.data || data; 
+} catch (e) {
+    error = "Gagal memuat produk. Pastikan backend berjalan.";
+}
+---
+
+<DashboardLayout title="Produk" currentPath="products">
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Daftar Produk</h1>
+            <p class="text-sm text-gray-500">Kelola katalog barang toko anda</p>
+        </div>
+        <a href="/admin/products/create" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition shadow-sm flex items-center gap-2">
+            <span>+</span> Tambah Produk
+        </a>
+    </div>
+
+    {error && <div class="p-4 bg-red-100 text-red-700 rounded-lg mb-4 border border-red-200">{error}</div>}
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="overflow-x-auto">
+            <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 mb-4 flex flex-col md:flex-row gap-4">
+        
+                <div class="flex-1 relative">
+                    <span class="material-icons-outlined absolute left-3 top-2.5 text-gray-400"></span>
+                    <input type="text" id="searchInput" placeholder="Cari nama produk..." 
+                           class="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+        
+                <select id="categoryFilter" class="w-full md:w-48 px-4 py-2 border rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="">Semua Kategori</option>
+                    <option value="Alat Kebersihan"></option>
+                    <option value="Alat Makan"></option>
+                    <option value="Alat Masak"></option>
+                    <option value="Alat Mandi"></option>
+                    <option value="Bahan Dapur"></option>
+                    <option value="Bahan Makanan"></option>
+                    <option value="Bumbu Masak"></option>
+                    <option value="Hewan Peliharaan"></option>
+                    <option value="Makanan Peliharaan"></option>
+                    <option value="Minuman Peliharaan"></option>
+                    <option value="Obat Peliharaan"></option>
+                    <option value="Peralatan Peliharaan"></option>
+                    <option value="Sabun Peliharaan"></option>
+                </select>
+        
+                <select id="sortFilter" class="w-full md:w-48 px-4 py-2 border rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="default">Urutkan: Default</option>
+                    <option value="price-asc">Harga: Rendah - Tinggi</option>
+                    <option value="price-desc">Harga: Tinggi - Rendah</option>
+                    <option value="name-asc">Nama: A - Z</option>
+                </select>
+            </div>
+            <table class="w-full text-left text-sm text-gray-600">
+                <thead class="bg-gray-50 text-gray-700 font-bold border-b border-gray-100 uppercase text-xs tracking-wider">
+                    <tr>
+                        <th class="p-4 w-[350px]">Produk</th>
+                        <th class="p-4">Kategori</th>
+                        <th class="p-4 text-right">Harga</th>
+                        <th class="p-4 text-center">Stok</th>
+                        <th class="p-4 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {products.length > 0 ? products.map((p: any) => (
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="p-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 overflow-hidden flex-shrink-0 relative">
+                                        {p.image ? (
+                                            <img src={`${SERVER_URL}${p.image}`} alt={p.name} class="w-full h-full object-cover" />
+                                        ) : (
+                                            <div class="w-full h-full flex items-center justify-center text-gray-400 text-[10px] text-center p-1 bg-gray-50">No Img</div>
+                                        )}
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-gray-800 line-clamp-2">{p.name}</p>
+                                        <p class="text-xs text-gray-400 mt-0.5">ID: {p.id}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="p-4">
+                                <span class="bg-blue-50 text-blue-600 px-2.5 py-1 rounded-full text-xs font-medium border border-blue-100">
+                                    {p.category_name || 'Uncategorized'}
+                                </span>
+                            </td>
+                            <td class="p-4 text-right font-mono font-medium text-gray-700">
+                                Rp {parseInt(p.price).toLocaleString('id-ID')}
+                            </td>
+                            <td class="p-4 text-center">
+                                <span class={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                                    p.stock > 10 ? 'bg-emerald-100 text-emerald-700' : 
+                                    p.stock > 0 ? 'bg-amber-100 text-amber-700' : 
+                                    'bg-red-100 text-red-700'
+                                }`}>
+                                    {p.stock}
+                                </span>
+                            </td>
+                            <td class="p-4 text-center">
+                                <div class="flex justify-center gap-2">
+                                    <a href={`/admin/products/edit/${p.id}`} class="bg-amber-400 text-white px-3 py-1.5 rounded text-xs">Edit</a>
+                                    <button onclick={`deleteProduct('${p.id}', '${p.name}')`} class="bg-red-500 text-white px-3 py-1.5 rounded text-xs">Hapus</button>
+                                </div>
+                            </td>
+                        </tr>
+                    )) : (
+                        <tr>
+                            <td colspan="5" class="p-8 text-center text-gray-400 bg-gray-50/50">
+                                <p>Belum ada data produk.</p>
+                            </td>
+                        </tr>
+                    )}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</DashboardLayout>
+
+<script define:vars={{ API_URL }}>
+    window.deleteProduct = async function(id, name) {
+        if (!confirm(`Apakah Anda yakin ingin menghapus produk "${name}"?\nData yang dihapus tidak dapat dikembalikan.`)) return;
+        
+        try {
+            const response = await fetch(`${API_URL}/products/${id}`, { method: 'DELETE' });
+            if (response.ok) { 
+                window.location.reload(); 
+            } else { 
+                const res = await response.json(); 
+                alert("Gagal: " + res.message); 
+            }
+        } catch (e) { 
+            alert("Gagal terhubung ke server"); 
+        }
+    }
+</script>
+
+<script>
+    // 1. DEFINISI ELEMENT & GUARD CLAUSE (PENTING!)
+    // Kita cek dulu elemen-elemen ini ada atau tidak.
+    const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
+    const categoryFilter = document.getElementById('categoryFilter') as HTMLSelectElement | null;
+    const sortFilter = document.getElementById('sortFilter') as HTMLSelectElement | null;
+    const tableBody = document.querySelector('tbody');
+
+    // SOLUSI UTAMA:
+    // Jika tableBody (atau elemen input) tidak ditemukan, hentikan script.
+    // TypeScript jadi tahu kalau kode di bawah baris ini, tableBody PASTI ada (tidak null).
+    if (!tableBody || !searchInput || !categoryFilter || !sortFilter) {
+        console.warn("Elemen tabel atau filter tidak ditemukan di DOM.");
+        // Kita gunakan 'throw' atau return di dalam module script untuk menghentikan eksekusi
+    } else {
+
+        // Karena sudah melewati pengecekan 'if' di atas, TypeScript tahu variabel ini aman.
+        const originalRows = Array.from(tableBody.querySelectorAll('tr')); 
+
+        // 2. FUNGSI FILTER UTAMA
+        const filterTable = () => {
+            const searchTerm = searchInput.value.toLowerCase();
+            const categoryTerm = categoryFilter.value.toLowerCase();
+            const sortValue = sortFilter.value;
+
+            // A. FILTERING
+            let visibleRows = originalRows.filter(row => {
+                const rowEl = row as HTMLElement;
+                // Menggunakan Optional Chaining (?.) jaga-jaga elemen anak tidak ada
+                const productName = rowEl.children[0]?.textContent?.toLowerCase() || ''; 
+                const categoryName = rowEl.children[1]?.textContent?.toLowerCase() || '';
+
+                const matchesSearch = productName.includes(searchTerm);
+                const matchesCategory = categoryTerm === '' || categoryName.includes(categoryTerm);
+
+                return matchesSearch && matchesCategory;
+            });
+
+            // B. SORTING
+            if (sortValue !== 'default') {
+                visibleRows.sort((a, b) => {
+                    const rowA = a as HTMLElement;
+                    const rowB = b as HTMLElement;
+                    
+                    const nameA = rowA.children[0]?.textContent?.toLowerCase() || '';
+                    const nameB = rowB.children[0]?.textContent?.toLowerCase() || '';
+                    
+                    const priceTextA = rowA.children[2]?.textContent || '0';
+                    const priceTextB = rowB.children[2]?.textContent || '0';
+                    const priceA = parseInt(priceTextA.replace(/[^0-9]/g, '')) || 0;
+                    const priceB = parseInt(priceTextB.replace(/[^0-9]/g, '')) || 0;
+
+                    if (sortValue === 'name-asc') return nameA.localeCompare(nameB);
+                    if (sortValue === 'price-asc') return priceA - priceB;
+                    if (sortValue === 'price-desc') return priceB - priceA;
+                    return 0;
+                });
+            }
+
+            // C. RENDER ULANG
+            tableBody.innerHTML = '';
+            visibleRows.forEach(row => tableBody.appendChild(row));
+
+            // Tampilkan pesan jika kosong
+            if (visibleRows.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="5" class="text-center p-4 text-gray-400">Data tidak ditemukan</td></tr>`;
+            }
+        };
+
+        // 3. EVENT LISTENERS
+        searchInput.addEventListener('input', filterTable);
+        categoryFilter.addEventListener('change', filterTable);
+        sortFilter.addEventListener('change', filterTable);
+    }
+</script>
